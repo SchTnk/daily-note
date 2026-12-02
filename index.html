@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>血圧手帳</title>
+<title>生存手帳</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -85,7 +85,7 @@ td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
-<header><div class="hd"><h1>血圧手帳</h1><div id="st">読み込み中…</div></div></header>
+<header><div class="hd"><h1>生存手帳</h1><div id="st">読み込み中…</div></div></header>
 <main>
 <div id="sync"></div>
 <section class="tab on" id="t-rec"></section>
@@ -352,10 +352,10 @@ $('#csvR').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 $('#csvDl').addEventListener('click',()=>{
   const {text,n}=csv();const msg=$('#csvMsg');
   if(!n){msg.textContent='この期間の記録がありません。';return}
-  saveFile(`血圧手帳_${ymd(new Date())}.csv`,new Blob([text],{type:'text/csv'}));msg.textContent=`${n}日分のCSVを作りました。`;
+  saveFile(`生存手帳_${ymd(new Date())}.csv`,new Blob([text],{type:'text/csv'}));msg.textContent=`${n}日分のCSVを作りました。`;
 });
 function saveFile(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
-$('#bkSave').addEventListener('click',()=>{saveFile(`血圧手帳_バックアップ_${ymd(new Date())}.json`,new Blob([JSON.stringify({app:'bpnote',v:1,days,settings})],{type:'application/json'}));$('#bkMsg').textContent='バックアップを作りました。「ファイル」アプリやメールで保管してください。'});
+$('#bkSave').addEventListener('click',()=>{saveFile(`生存手帳_バックアップ_${ymd(new Date())}.json`,new Blob([JSON.stringify({app:'bpnote',v:1,days,settings})],{type:'application/json'}));$('#bkMsg').textContent='バックアップを作りました。「ファイル」アプリやメールで保管してください。'});
 $('#bkLoad').addEventListener('change',async e=>{
   const f=e.target.files[0];if(!f)return;
   try{const o=JSON.parse(await f.text());if(o.app!=='bpnote')throw 0;

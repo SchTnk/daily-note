@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""血圧手帳の共有ファイル data.json を操作する（暗号形式はページと同じ: PBKDF2-SHA256 20万回 + AES-256-GCM）
+"""生存手帳の共有ファイル data.json を操作する（暗号形式はページと同じ: PBKDF2-SHA256 20万回 + AES-256-GCM）
 
   python3 bpnote_data.py show  <data.json> <合言葉>
   python3 bpnote_data.py meal  <data.json> <合言葉> <YYYY-MM-DD> <b|l|d|s> <料理名> <GmailメッセージID>
