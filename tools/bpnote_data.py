@@ -5,6 +5,8 @@
   python3 bpnote_data.py meal  <data.json> <合言葉> <YYYY-MM-DD> <b|l|d|s> <料理名> <GmailメッセージID>
   python3 bpnote_data.py merge <data.json> <合言葉> <本文ファイル> <GmailメッセージID>
       本文ファイル: 件名「記録」メールの本文（BPNOTE1:... を含む）。日ごとに新しい方(u)を採用。
+  python3 bpnote_data.py done  <data.json> <合言葉> <GmailメッセージID>
+      記録に何も加えず、処理済みとしてだけ印を付ける（料理が判別できなかった写真など）。
 処理済みのメッセージIDは何もしない（何度実行しても同じ結果）。変更があれば data.json を書き換え "changed" と出す。
 """
 import sys, json, os, base64, re, time
@@ -68,6 +70,8 @@ if __name__ == "__main__":
         s = p.get("settings")
         if isinstance(s, dict) and s.get("u", 0) > (d["settings"] or {}).get("u", 0):
             d["settings"] = s
+    elif cmd == "done":
+        pass
     else:
         sys.exit("unknown command")
     d["done"].append(mid)
