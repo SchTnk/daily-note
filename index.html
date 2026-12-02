@@ -111,7 +111,6 @@ td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
       <button class="btn pri" type="submit">薬を追加</button></form></div>
   <div class="card"><h2>同期の設定</h2><p class="note" id="keySt" style="font-size:14px;color:var(--ink)"></p>
     <label class="f" for="mailIn">送り先のGmailアドレス</label><input id="mailIn" type="email" autocomplete="email" placeholder="example@gmail.com" style="margin-bottom:8px">
-    <label class="f" for="keyIn">合言葉（最初に1回だけ）</label><input id="keyIn" autocomplete="off" autocapitalize="off" spellcheck="false">
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn pri" id="keySave">保存</button><button class="btn" id="mealsReload">今すぐ更新</button></div></div>
   <div class="card"><h2>バックアップ</h2><p class="note" style="font-size:14px;color:var(--ink)">送信前の記録はこの端末の中にだけあります。念のため、ときどきバックアップを保存できます。</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="bkSave">バックアップを保存</button><label class="btn" style="display:inline-flex;align-items:center">バックアップから復元<input type="file" id="bkLoad" accept=".json,application/json" hidden></label></div><p class="note" id="bkMsg"></p></div>
@@ -244,7 +243,7 @@ $('#t-rec').addEventListener('click',e=>{
 let EST={},estAt=null,estErr='';
 const estOf=(date,k)=>EST[date]?.[k]||'';
 const getKey=()=>{try{return localStorage.getItem('bpnote_key')||''}catch(e){return ''}};
-function mealNote(){if(!getKey())return '写真からの推定を表示するには、「設定」で合言葉を保存してください。';if(estErr&&estErr.startsWith('合言葉'))return estErr;if(estErr)return estErr;return estAt?`推定は ${estAt.getHours()}:${String(estAt.getMinutes()).padStart(2,'0')} に確認しました。`:'推定を確認中…'}
+function mealNote(){if(!getKey())return '写真からの推定を表示するには、QRコード（お気に入りのリンク）から開いてください。';if(estErr&&estErr.startsWith('合言葉'))return estErr;if(estErr)return estErr;return estAt?`推定は ${estAt.getHours()}:${String(estAt.getMinutes()).padStart(2,'0')} に確認しました。`:'推定を確認中…'}
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function decrypt(o,pass){
   const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
@@ -262,7 +261,7 @@ async function loadMeals(){
     const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});
     if(r.status===404){estErr='';estAt=new Date()}
     else{if(!r.ok)throw 0;const o=await r.json();let data;
-      try{data=await decrypt(o,pass)}catch(e){estErr='合言葉が違うため、共有の記録を読めません。';renderAll();return}
+      try{data=await decrypt(o,pass)}catch(e){estErr='合言葉が合わないため、共有の記録を読めません。QRコード（お気に入りのリンク）から開き直してください。';renderAll();return}
       for(const[id,rd]of Object.entries(data.days||{})){const ld=days[id];
         if(!ld||(rd.u||0)>(ld.u||0)){days[id]=rd}
         if(dirty[id]&&(rd.u||0)>=(days[id].u||0))delete dirty[id]}
@@ -277,7 +276,7 @@ async function loadMeals(){
 }
 function renderSync(){
   const n=Object.keys(dirty).length;const el=$('#sync');
-  if(!getKey()||!getMail()){el.innerHTML='<div class="sync">同期の準備ができていません。「設定」で送り先と合言葉を入れてください。</div>';return}
+  if(!getKey()||!getMail()){el.innerHTML='<div class="sync">同期の準備ができていません。QRコード（お気に入りのリンク）から開き直してください。</div>';return}
   el.innerHTML=n?`<div class="sync"><span>未送信の記録：${n}件</span><span style="display:flex;gap:6px"><button class="btn sm pri" id="sendBtn">記録を送る</button><button class="btn sm" id="copyBtn">コピー</button></span><div id="sendBox" style="flex-basis:100%"><p class="note">メールが開かないときは、下の文字をコピーし、件名「記録」で ${esc(getMail())} あてにGmailから送ってください。</p><textarea readonly id="sendTxt"></textarea></div></div>`
     :`<div class="sync ok">すべて送信済み${estAt?`・${estAt.getHours()}:${String(estAt.getMinutes()).padStart(2,'0')}に確認`:''}</div>`;
 }
@@ -293,9 +292,9 @@ $('#sync').addEventListener('click',async e=>{
   if(b.id==='sendBtn'){location.href=`mailto:${encodeURIComponent(getMail())}?subject=${encodeURIComponent('記録')}&body=${encodeURIComponent(txt)}`;st('メールを送信してください')}
   if(b.id==='copyBtn'){$('#sendBox').style.display='block';$('#sendTxt').value=txt;try{await navigator.clipboard.writeText(txt);st('コピーしました')}catch(err){$('#sendTxt').select()}}
 });
-function renderKey(){$('#keySt').textContent=(getMail()?'送り先：'+getMail()+'。':'送り先が未設定です。')+(getKey()?'合言葉は保存済みです。':'合言葉が未設定です。');if(!$('#mailIn').value)$('#mailIn').value=getMail();renderSync()}
+function renderKey(){$('#keySt').textContent=(getMail()?'送り先：'+getMail()+'。':'送り先が未設定です。')+(getKey()?'合言葉は保存済みです。':'合言葉が未設定です。QRコード（お気に入りのリンク）から開き直してください。');if(!$('#mailIn').value)$('#mailIn').value=getMail();renderSync()}
 function renderAll(){renderKey();if(!formFocused())renderRecord();drawGraphs();renderList()}
-$('#keySave').addEventListener('click',()=>{const v=$('#keyIn').value.trim(),m=$('#mailIn').value.trim();try{if(v)localStorage.setItem('bpnote_key',v);if(m)localStorage.setItem('bpnote_mail',m)}catch(e){}$('#keyIn').value='';st('保存しました');loadMeals()});
+$('#keySave').addEventListener('click',()=>{const m=$('#mailIn').value.trim();try{if(m)localStorage.setItem('bpnote_mail',m)}catch(e){}st('保存しました');loadMeals()});
 $('#mealsReload').addEventListener('click',()=>{st('更新中…');loadMeals().then(()=>st('更新しました'))});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadMeals()});
 
