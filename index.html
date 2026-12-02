@@ -173,7 +173,6 @@ function renderRecord(){
   ${cur!==ymd(new Date())?'<p style="text-align:center;margin:-6px 0 10px"><button class="btn sm" id="today">今日に戻る</button></p>':''}
   <div class="card"><h2>起床時刻</h2><div class="tm"><input id="sl-w" data-k="sleep.wake" type="time" value="${esc(d.sleep?.wake)}" aria-label="起床時刻"></div><p class="note" id="slDur">${esc(sleepNote(cur))}</p></div>
   ${bp('am','朝')}
-  <div class="card"><h2>体重</h2><div style="max-width:200px">${numIn('weight','kg','',d)}</div></div>
   ${noMeds}${medCard('朝')}
   ${meal('b','朝食')}${meal('l','昼食')}${medCard('昼')}${meal('d','夕食')}${medCard('夕')}${meal('s','間食')}
   <div class="card"><h2>運動</h2><h3 class="sub">有酸素・その他</h3><div class="g2"><div><label class="f" for="ex-t">種類</label><input id="ex-t" data-k="ex.type" placeholder="例：ウォーキング" value="${esc(d.ex?.type)}"></div>${numIn(exUnit(d)==='km'?'ex.km':'ex.min',exUnit(d)==='km'?'距離 km':'時間 分','',d)}</div>
@@ -189,6 +188,7 @@ function renderRecord(){
   <div class="card"><h2>仕事のプレッシャー</h2><div class="scale" role="group" aria-label="仕事のプレッシャー 1から5">${[1,2,3,4,5].map(n=>`<button class="btn ${d.press?.lv===n?'on':''}" data-press="${n}" aria-pressed="${d.press?.lv===n}">${n}</button>`).join('')}</div>
     <div class="scl"><span>1 楽</span><span>5 きつい</span></div>
     <input data-k="press.note" placeholder="一言メモ（例：締切前、会議が多い）" value="${esc(d.press?.note)}" aria-label="プレッシャーのメモ" style="margin-top:8px"></div>
+  <div class="card"><h2>体重</h2><div style="max-width:200px">${numIn('weight','kg','',d)}</div></div>
   <div class="card meds"><label style="border:0"><input type="checkbox" data-bath="1" ${d.bath?'checked':''}><span style="font-weight:700;font-size:17px">お風呂に入った</span></label></div>
   ${bp('pm','夜')}
   ${medCard('寝る前')}
