@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>血圧手帳</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 落ち着いた、毎日続けられる家庭の手帳。余白多め、色は少なく。
+   IDEA: 病院でもらう「家庭血圧手帳」のページをそのまま指で書ける形に。
+   PICTURE: 今日のページ（朝・夜の血圧欄）が画面の主役。グラフは手帳の折れ線欄。
+   COLOUR and TYPE: 白地、上の血圧=朱赤、下の血圧=藍。Zen Kaku Gothic New。
+   LAYOUT: スマホ1カラム、下にタブバー。600px以上は中央寄せ。 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121417);--ink:light-dark(#1b1d21,#eceef1);--mute:light-dark(#6b6f76,#9aa0a8);
+--card:light-dark(#f5f4f1,#1c1f24);--line:light-dark(#e3e1dc,#2c3037);
+--red:light-dark(#c8372d,#ff7b6e);--blue:light-dark(#2f5fc4,#86a8ff);--wt:light-dark(#7a5a1e,#e2b866)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New","Hiragino Sans",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top) + 10px) 16px 10px}
+.hd{max-width:640px;margin:auto;display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+h1{font-size:22px;margin:0;font-weight:700;letter-spacing:.02em}
+#st{font-size:13px;color:var(--mute);text-align:right}
+main{max-width:640px;margin:auto;padding:12px 16px calc(96px + env(safe-area-inset-bottom))}
+section.tab{display:none}section.tab.on{display:block}
+.datebar{display:flex;align-items:center;justify-content:space-between;margin:4px 0 12px}
+.datebar b{font-size:20px}
+.btn{font:inherit;font-size:16px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn.sm{min-height:36px;font-size:14px;padding:0 12px}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h2{font-size:17px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}
+.bp3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tm{max-width:200px}
+.scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.scale .btn{font-size:18px;font-weight:700;padding:0}
+.scale .btn.on{background:var(--red);border-color:var(--red);color:#fff}
+.scl{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:4px}
+textarea.diary{min-height:140px}
+.bp{display:grid;grid-template-columns:3em repeat(3,minmax(0,1fr));gap:8px;align-items:end}
+.bp .lb{font-weight:700;padding-bottom:12px}
+label.f{display:block;font-size:13px;color:var(--mute)}
+input,textarea,select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+textarea{min-height:64px;resize:vertical}
+input.n{text-align:right;font-variant-numeric:tabular-nums;font-size:20px;font-weight:700}
+.up input.n{color:var(--red)}.lo input.n{color:var(--blue)}
+.sub{font-size:14px;margin:0 0 6px;color:var(--mute);font-weight:700}
+.wt{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px;background:var(--bg)}
+.wthd{display:flex;gap:8px;margin-bottom:6px}.wthd input{flex:1}
+.wtg{display:grid;grid-template-columns:1em minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr) auto 32px;align-items:center;gap:3px;margin-bottom:6px;font-size:13px;color:var(--mute)}
+.wtg span{white-space:nowrap}.wtg .plus{text-align:center}.n3{width:100%;text-align:right;padding:8px 6px}
+.wtg .x{border:0;background:none;color:var(--mute);font-size:20px;width:32px;min-height:36px;padding:0;cursor:pointer}
+.wtft{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.meal{margin-bottom:10px}.est{margin:0 0 6px;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px dashed var(--line);font-size:15px}.meal .row{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.meal .row span{font-weight:700}
+.meds label{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 0;border-bottom:1px solid var(--line)}
+.meds label:last-child{border-bottom:0}
+.meds input{width:24px;height:24px;min-height:0;accent-color:var(--red)}
+.g2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:8px}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(4,1fr)}
+nav button{font:inherit;font-size:14px;min-height:56px;border:0;background:none;color:var(--mute);cursor:pointer}
+nav button.on{color:var(--red);font-weight:700}
+.seg{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.seg .btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fig{position:relative;height:240px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.lg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:6px}
+.lg i{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:4px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.empty{color:var(--mute);text-align:center;padding:24px 0}
+.medrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.medrow b{flex:1 1 140px}
+.chk{display:inline-flex;align-items:center;gap:4px;font-size:14px}
+.chk input{width:20px;height:20px;min-height:0;accent-color:var(--red)}
+.banner{background:light-dark(#fff3d6,#3a2f12);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.busy{opacity:.6;pointer-events:none}
+.sync{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:light-dark(#fdeceb,#3a1d1b);border-radius:12px;padding:8px 8px 8px 12px;margin-bottom:12px;font-size:14px}
+.sync.ok{background:var(--card);color:var(--mute)}
+#sendBox{display:none;margin-top:8px}#sendBox textarea{font-size:12px;min-height:90px}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+</head>
+<body>
+<header><div class="hd"><h1>血圧手帳</h1><div id="st">読み込み中…</div></div></header>
+<main>
+<div id="sync"></div>
+<section class="tab on" id="t-rec"></section>
+<section class="tab" id="t-graph">
+  <div class="seg" id="range"><button class="btn sm on" data-d="14">2週間</button><button class="btn sm" data-d="30">1か月</button><button class="btn sm" data-d="90">3か月</button></div>
+  <div class="card"><h2>血圧 <small class="note">mmHg</small></h2><div class="fig"><svg id="cBp"></svg></div>
+    <div class="lg"><span><i style="border-color:var(--red)"></i>朝・上</span><span><i style="border-color:var(--red);border-top-style:dashed"></i>夜・上</span><span><i style="border-color:var(--blue)"></i>朝・下</span><span><i style="border-color:var(--blue);border-top-style:dashed"></i>夜・下</span></div></div>
+  <div class="card"><h2>仕事のプレッシャー <small class="note">1 楽 〜 5 きつい</small></h2><div class="fig" style="height:160px"><svg id="cPr"></svg></div></div>
+  <div class="card"><h2>体重 <small class="note">kg</small></h2><div class="fig"><svg id="cWt"></svg></div></div>
+</section>
+<section class="tab" id="t-list">
+  <div class="card"><h2>CSV出力</h2>
+    <div class="seg" id="csvR"><button class="btn sm on" data-d="30">直近30日</button><button class="btn sm" data-d="90">直近90日</button><button class="btn sm" data-d="0">すべて</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" id="csvDl">CSVをダウンロード</button><button class="btn" id="csvCp">CSVをコピー</button></div>
+    <p class="note" id="csvMsg">Excel・Numbersで開けます。診察時に印刷やメールで渡せます。</p></div>
+  <div id="list"></div>
+</section>
+<section class="tab" id="t-set">
+  <div class="card"><h2>飲んでいる薬</h2><div id="meds"></div>
+    <form id="addMed" style="margin-top:12px"><label class="f" for="mName">薬の名前</label><input id="mName" placeholder="例：アムロジピン 5mg" autocomplete="off">
+      <div style="display:flex;flex-wrap:wrap;gap:12px;margin:10px 0"><label class="chk"><input type="checkbox" value="朝" checked>朝</label><label class="chk"><input type="checkbox" value="昼">昼</label><label class="chk"><input type="checkbox" value="夕">夕</label><label class="chk"><input type="checkbox" value="寝る前">寝る前</label></div>
+      <button class="btn pri" type="submit">薬を追加</button></form></div>
+  <div class="card"><h2>同期の設定</h2><p class="note" id="keySt" style="font-size:14px;color:var(--ink)"></p>
+    <label class="f" for="mailIn">送り先のGmailアドレス</label><input id="mailIn" type="email" autocomplete="email" placeholder="example@gmail.com" style="margin-bottom:8px">
+    <label class="f" for="keyIn">合言葉（最初に1回だけ）</label><input id="keyIn" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn pri" id="keySave">保存</button><button class="btn" id="mealsReload">今すぐ更新</button></div></div>
+  <div class="card"><h2>バックアップ</h2><p class="note" style="font-size:14px;color:var(--ink)">送信前の記録はこの端末の中にだけあります。念のため、ときどきバックアップを保存できます。</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="bkSave">バックアップを保存</button><label class="btn" style="display:inline-flex;align-items:center">バックアップから復元<input type="file" id="bkLoad" accept=".json,application/json" hidden></label></div><p class="note" id="bkMsg"></p></div>
+  <div class="card"><h2>使い方</h2><p class="note" style="font-size:14px;color:var(--ink)">入力した内容はまずこの端末に保存されます。「記録を送る」でメールを送信すると、1時間以内にiPhoneとPCの両方に反映されます（中身は暗号化されています）。Safariの共有ボタン →「ホーム画面に追加」で、アイコンから開いてください。食事は、自分のGmailあてに件名「食事」、本文「朝・昼・夕・間食」のどれか1語で写真を送ると、1時間以内に推定した料理名がここに表示されます（目安です）。</p></div>
+</section>
+</main>
+<nav id="nav"><button class="on" data-t="rec">記録</button><button data-t="graph">グラフ</button><button data-t="list">一覧・CSV</button><button data-t="set">設定</button></nav>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o||{}));
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const addDays=(s,n)=>{const[y,m,d]=s.split('-').map(Number);return ymd(new Date(y,m-1,d+n))};
+const WD='日月火水木金土';
+const jp=s=>{const[y,m,d]=s.split('-').map(Number);return `${m}月${d}日(${WD[new Date(y,m-1,d).getDay()]})`};
+const dk=s=>'d'+s;
+const TIMES=['朝','昼','夕','寝る前'];
+const MEALS=[['b','朝食'],['l','昼食'],['d','夕食'],['s','間食']];
+
+const days={};let settings={meds:[]};
+let cur=ymd(new Date()),tab='rec',gRange=14,cRange=30;
+const st=t=>{$('#st').textContent=t};
+
+/* ---------- 保存 ---------- */
+const timers={},busy={},again={};
+const body=id=>id==='settings'?settings:days[id];
+let dirty={};
+function queueSave(id){const o=body(id);if(o)o.u=Date.now();dirty[id]=1;localSave();st('保存しました（未送信）');renderSync()}
+async function flush(id){
+  if(busy[id]){again[id]=true;return}
+  busy[id]=true;st('保存中…');
+  try{
+    localSave();
+    st('保存しました');
+  }catch(e){st(e&&e.code==='quota_exceeded'?'保存容量がいっぱいです':'保存できませんでした')}
+  busy[id]=false;
+  if(again[id]){again[id]=false;flush(id)}
+}
+function localSave(){try{localStorage.setItem('bpnote',JSON.stringify({days,settings,dirty}))}catch(e){}}
+function localLoad(){try{const o=JSON.parse(localStorage.getItem('bpnote')||'{}');Object.assign(days,o.days||{});if(o.settings)settings=o.settings;dirty=o.dirty||{}}catch(e){}}
+const day=(s,create)=>{const k=dk(s);if(!days[k]&&create)days[k]={date:s};return days[k]};
+const getP=(o,p)=>p.split('.').reduce((x,k)=>x?.[k],o);
+function setP(o,p,v){const ks=p.split('.');let x=o;for(let i=0;i<ks.length-1;i++){x=x[ks[i]]??={}}const k=ks[ks.length-1];if(v===''||v==null)delete x[k];else x[k]=v}
+
+/* ---------- 記録画面 ---------- */
+function numIn(p,label,cls,d){const v=getP(d,p);return `<div class="${cls}"><label class="f" for="${p}">${label}</label><input class="n" id="${p}" data-k="${p}" type="number" inputmode="${p==='weight'||p==='ex.km'?'decimal':'numeric'}" step="${p==='weight'?'0.1':p==='ex.km'?'0.01':'1'}" value="${esc(v)}"></div>`}
+function renderRecord(){
+  const d=day(cur)||{};
+  const meds=settings.meds||[];
+  const medCard=t=>{const list=meds.filter(m=>m.times.includes(t));if(!list.length)return '';
+    return `<div class="card"><h2>服薬（${t}）</h2><div class="meds">${list.map(m=>{const k=m.name+'｜'+t;return `<label><input type="checkbox" data-med="${esc(k)}" ${d.meds?.[k]?'checked':''}><span>${esc(m.name)}</span></label>`}).join('')}</div></div>`};
+  const noMeds=meds.length?'':`<div class="card"><h2>服薬</h2><p class="note">「設定」タブで薬を登録すると、飲む時間ごとにここへチェック欄が出ます。</p></div>`;
+  const meal=(k,n)=>{const est=estOf(cur,k);return `<div class="card"><h2>${n}</h2>${est?`<p class="est">写真から推定：${esc(est)}</p>`:''}<textarea data-k="meals.${k}" id="meal-${k}" placeholder="${est?'補足や訂正があれば':'食べたもの'}">${esc(d.meals?.[k])}</textarea>${k==='b'?`<p class="note">${mealNote()}</p>`:''}</div>`};
+  const bp=(p,n)=>`<div class="card"><h2>血圧（${n}）</h2><div class="bp3">${numIn('bp.'+p+'.sys','上','up',d)}${numIn('bp.'+p+'.dia','下','lo',d)}${numIn('bp.'+p+'.pulse','脈拍','',d)}</div></div>`;
+  $('#t-rec').innerHTML=`
+  <div class="datebar"><button class="btn" id="prev" aria-label="前の日">‹ 前日</button><b>${jp(cur)}</b><button class="btn" id="next" aria-label="次の日" ${cur>=ymd(new Date())?'disabled':''}>翌日 ›</button></div>
+  ${cur!==ymd(new Date())?'<p style="text-align:center;margin:-6px 0 10px"><button class="btn sm" id="today">今日に戻る</button></p>':''}
+  <div class="card"><h2>起床時刻</h2><div class="tm"><input id="sl-w" data-k="sleep.wake" type="time" value="${esc(d.sleep?.wake)}" aria-label="起床時刻"></div><p class="note" id="slDur">${esc(sleepNote(cur))}</p></div>
+  ${bp('am','朝')}
+  <div class="card"><h2>体重</h2><div style="max-width:200px">${numIn('weight','kg','',d)}</div></div>
+  ${noMeds}${medCard('朝')}
+  ${meal('b','朝食')}${meal('l','昼食')}${medCard('昼')}${meal('d','夕食')}${medCard('夕')}${meal('s','間食')}
+  <div class="card"><h2>運動</h2><h3 class="sub">有酸素・その他</h3><div class="g2"><div><label class="f" for="ex-t">種類</label><input id="ex-t" data-k="ex.type" placeholder="例：ウォーキング" value="${esc(d.ex?.type)}"></div>${numIn(exUnit(d)==='km'?'ex.km':'ex.min',exUnit(d)==='km'?'距離 km':'時間 分','',d)}</div>
+    <div class="seg" role="group" aria-label="時間か距離か" style="margin:8px 0 0"><button class="btn sm ${exUnit(d)==='min'?'on':''}" data-exu="min">時間で記録</button><button class="btn sm ${exUnit(d)==='km'?'on':''}" data-exu="km">距離で記録</button></div>
+    <label class="f" for="ex-n" style="margin-top:8px">メモ</label><input id="ex-n" data-k="ex.note" placeholder="例：約6000歩" value="${esc(d.ex?.note)}">
+    <h3 class="sub" style="margin-top:16px">ウエイト</h3>
+    ${(d.wt||[]).map((x,i)=>`<div class="wt"><div class="wthd"><input data-wt="${i}.name" list="wtNames" placeholder="種目（例：ベンチプレス）" value="${esc(x.name)}" aria-label="種目"><button class="btn sm" data-wtdel="${i}" aria-label="種目を削除">削除</button></div>
+      ${(x.sets||[]).map((g,j)=>`<div class="wtg">${j?'<span class="plus">＋</span>':'<span class="plus"></span>'}<input class="n3" data-wt="${i}.${j}.w" type="number" inputmode="decimal" step="0.5" placeholder="重量" value="${esc(g.w)}" aria-label="重量kg"><span>kg×</span><input class="n3" data-wt="${i}.${j}.r" type="number" inputmode="numeric" placeholder="回" value="${esc(g.r)}" aria-label="回数"><span>回×</span><input class="n3" data-wt="${i}.${j}.s" type="number" inputmode="numeric" placeholder="セット" value="${esc(g.s)}" aria-label="セット数"><span>set</span>${x.sets.length>1?`<button class="x" data-wtgdel="${i}.${j}" aria-label="この組を削除">×</button>`:''}</div>`).join('')}
+      <div class="wtft"><button class="btn sm" data-wtadd="${i}">＋ 重量を変えて追加</button><span class="note" id="wtsum-${i}">${esc(wtLine(x))}</span></div></div>`).join('')}
+    <button class="btn" data-wtnew="1" style="width:100%">＋ ウエイト種目を追加</button>
+    <datalist id="wtNames">${wtNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
+  <div class="card"><h2>体調メモ</h2><textarea data-k="memo" placeholder="頭痛・めまい・睡眠の質など">${esc(d.memo)}</textarea></div>
+  <div class="card"><h2>仕事のプレッシャー</h2><div class="scale" role="group" aria-label="仕事のプレッシャー 1から5">${[1,2,3,4,5].map(n=>`<button class="btn ${d.press?.lv===n?'on':''}" data-press="${n}" aria-pressed="${d.press?.lv===n}">${n}</button>`).join('')}</div>
+    <div class="scl"><span>1 楽</span><span>5 きつい</span></div>
+    <input data-k="press.note" placeholder="一言メモ（例：締切前、会議が多い）" value="${esc(d.press?.note)}" aria-label="プレッシャーのメモ" style="margin-top:8px"></div>
+  <div class="card meds"><label style="border:0"><input type="checkbox" data-bath="1" ${d.bath?'checked':''}><span style="font-weight:700;font-size:17px">お風呂に入った</span></label></div>
+  ${bp('pm','夜')}
+  ${medCard('寝る前')}
+  <div class="card"><h2>日記</h2><textarea data-k="diary" class="diary" placeholder="今日のできごと、気持ちなど（書かなくても大丈夫です）">${esc(d.diary)}</textarea></div>
+  <div class="card"><h2>就寝時刻</h2><div class="tm"><input id="sl-b" data-k="sleep.bed" type="time" value="${esc(d.sleep?.bed)}" aria-label="就寝時刻"></div></div>`;
+}
+const fmtN=v=>String(+v);
+const exUnit=d=>d.ex?.unit==='km'?'km':'min';
+const tmin=t=>{const m=/^(\d\d):(\d\d)/.exec(t||'');return m?(+m[1])*60+(+m[2]):null};
+function sleepMin(date){const w=tmin(days[dk(date)]?.sleep?.wake),b=tmin(days[dk(addDays(date,-1))]?.sleep?.bed);if(w==null||b==null)return null;const v=b>=720?(1440-b)+w:w-b;return v>0&&v<1200?v:null}
+const hm=v=>v==null?'':`${Math.floor(v/60)}時間${String(v%60).padStart(2,'0')}分`;
+function sleepNote(date){const v=sleepMin(date);return v!=null?`前の晩からの睡眠：${hm(v)}`:'前の日の就寝と、この日の起床を入れると睡眠時間を計算します。'}
+function wtLine(x){const g=(x.sets||[]).filter(g=>g.r!=null||g.s!=null||g.w!=null).map(g=>{const w=g.w!=null?fmtN(g.w)+'kg':'自重';if(g.r==null&&g.s==null)return w;return w+'×'+(g.r??'?')+(g.s!=null?'×'+g.s:'')}).join('+');return [x.name,g].filter(Boolean).join(' ')}
+const sleepTxt=d=>[d.sleep?.wake?'起床 '+d.sleep.wake:'',sleepMin(d.date)!=null?'(睡眠 '+hm(sleepMin(d.date))+')':'',d.bath?'入浴':'',d.sleep?.bed?'就寝 '+d.sleep.bed:''].filter(Boolean).join(' ');
+const wtTxt=d=>(d.wt||[]).map(wtLine).filter(Boolean).join(' / ');
+function wtNames(){const set=new Set();for(const d of Object.values(days))for(const x of d?.wt||[])if(x.name)set.add(x.name);return [...set].slice(0,50)}
+const formFocused=()=>{const a=document.activeElement;return a&&$('#t-rec').contains(a)&&/INPUT|TEXTAREA/.test(a.tagName)};
+
+$('#t-rec').addEventListener('input',e=>{
+  const el=e.target;
+  if(el.dataset.k){const d=day(cur,true);let v=el.value.trim();if(el.type==='number')v=v===''?'':Number(v);setP(d,el.dataset.k,v);queueSave(dk(cur));if(el.dataset.k.startsWith('sleep'))$('#slDur').textContent=sleepNote(cur)}
+});
+$('#t-rec').addEventListener('input',e=>{
+  const el=e.target;if(el.dataset.wt==null)return;
+  const d=day(cur,true);const p=el.dataset.wt.split('.');const x=d.wt[+p[0]];
+  if(p[1]==='name')x.name=el.value.trim();
+  else{const g=x.sets[+p[1]];const v=el.value.trim();if(v==='')delete g[p[2]];else g[p[2]]=Number(v)}
+  const sm=$('#wtsum-'+p[0]);if(sm)sm.textContent=wtLine(x);
+  queueSave(dk(cur));
+});
+$('#t-rec').addEventListener('change',e=>{
+  const el=e.target;
+  if(el.dataset.bath){const d=day(cur,true);if(el.checked)d.bath=true;else delete d.bath;queueSave(dk(cur));return}
+  if(el.dataset.med!==undefined){const d=day(cur,true);d.meds??={};if(el.checked)d.meds[el.dataset.med]=true;else delete d.meds[el.dataset.med];queueSave(dk(cur))}
+});
+$('#t-rec').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='prev'){cur=addDays(cur,-1);renderRecord()}
+  else if(b.id==='next'){cur=addDays(cur,1);renderRecord()}
+  else if(b.id==='today'){cur=ymd(new Date());renderRecord()}
+  else if(b.dataset.press){const d=day(cur,true);d.press??={};const n=+b.dataset.press;if(d.press.lv===n)delete d.press.lv;else d.press.lv=n;if(!Object.keys(d.press).length)delete d.press;queueSave(dk(cur));renderRecord()}
+  else if(b.dataset.exu){const d=day(cur,true);d.ex??={};const to=b.dataset.exu;if(exUnit(d)!==to){d.ex.unit=to;delete d.ex[to==='km'?'min':'km']}queueSave(dk(cur));renderRecord()}
+  else if(b.dataset.wtnew){const d=day(cur,true);(d.wt??=[]).push({name:'',sets:[{}]});queueSave(dk(cur));renderRecord();const l=document.querySelectorAll('[data-wt$=".name"]');l[l.length-1]?.focus()}
+  else if(b.dataset.wtadd!=null){const d=day(cur,true);const x=d.wt[+b.dataset.wtadd];const last=x.sets[x.sets.length-1]||{};x.sets.push({r:last.r,s:last.s});queueSave(dk(cur));renderRecord()}
+  else if(b.dataset.wtgdel!=null){const[i,j]=b.dataset.wtgdel.split('.').map(Number);const d=day(cur,true);d.wt[i].sets.splice(j,1);queueSave(dk(cur));renderRecord()}
+  else if(b.dataset.wtdel!=null){const d=day(cur,true);d.wt.splice(+b.dataset.wtdel,1);if(!d.wt.length)delete d.wt;queueSave(dk(cur));renderRecord()}
+});
+
+/* ---------- 食事の推定（暗号化ファイル） ---------- */
+let EST={},estAt=null,estErr='';
+const estOf=(date,k)=>EST[date]?.[k]||'';
+const getKey=()=>{try{return localStorage.getItem('bpnote_key')||''}catch(e){return ''}};
+function mealNote(){if(!getKey())return '写真からの推定を表示するには、「設定」で合言葉を保存してください。';if(estErr&&estErr.startsWith('合言葉'))return estErr;if(estErr)return estErr;return estAt?`推定は ${estAt.getHours()}:${String(estAt.getMinutes()).padStart(2,'0')} に確認しました。`:'推定を確認中…'}
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function decrypt(o,pass){
+  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(o.salt),iterations:o.iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(o.iv)},key,b64(o.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+const ub=b=>{let s='';for(const x of b)s+=String.fromCharCode(x);return btoa(s)};
+async function deriveK(pass,salt,iter,use){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,[use])}
+async function encrypt(obj,pass){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const k=await deriveK(pass,salt,200000,'encrypt');const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(obj)));return {v:1,salt:ub(salt),iter:200000,iv:ub(iv),ct:ub(new Uint8Array(ct))}}
+let syncedAt=null;
+async function loadMeals(){
+  const pass=getKey();if(!pass){renderKey();renderSync();return}
+  try{
+    const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});
+    if(r.status===404){estErr='';estAt=new Date()}
+    else{if(!r.ok)throw 0;const o=await r.json();let data;
+      try{data=await decrypt(o,pass)}catch(e){estErr='合言葉が違うため、共有の記録を読めません。';renderAll();return}
+      for(const[id,rd]of Object.entries(data.days||{})){const ld=days[id];
+        if(!ld||(rd.u||0)>(ld.u||0)){days[id]=rd}
+        if(dirty[id]&&(rd.u||0)>=(days[id].u||0))delete dirty[id]}
+      if(data.settings&&(data.settings.u||0)>(settings.u||0))settings=data.settings;
+      if(dirty.settings&&data.settings&&(data.settings.u||0)>=(settings.u||0))delete dirty.settings;
+      settings.meds??=[];
+      EST=data.meals||{};estErr='';estAt=new Date();syncedAt=data.updated||null;
+      localSave();
+      try{localStorage.setItem('bpnote_est',JSON.stringify(EST))}catch(e){}}
+  }catch(e){estErr='通信できないため、前回受け取った記録を表示しています。'}
+  renderSettings();renderAll();
+}
+function renderSync(){
+  const n=Object.keys(dirty).length;const el=$('#sync');
+  if(!getKey()||!getMail()){el.innerHTML='<div class="sync">同期の準備ができていません。「設定」で送り先と合言葉を入れてください。</div>';return}
+  el.innerHTML=n?`<div class="sync"><span>未送信の記録：${n}件</span><span style="display:flex;gap:6px"><button class="btn sm pri" id="sendBtn">記録を送る</button><button class="btn sm" id="copyBtn">コピー</button></span><div id="sendBox" style="flex-basis:100%"><p class="note">メールが開かないときは、下の文字をコピーし、件名「記録」で ${esc(getMail())} あてにGmailから送ってください。</p><textarea readonly id="sendTxt"></textarea></div></div>`
+    :`<div class="sync ok">すべて送信済み${estAt?`・${estAt.getHours()}:${String(estAt.getMinutes()).padStart(2,'0')}に確認`:''}</div>`;
+}
+const getMail=()=>{try{return localStorage.getItem('bpnote_mail')||''}catch(e){return ''}};
+async function payload(){
+  const out={v:1,days:{},sent:Date.now()};
+  for(const id of Object.keys(dirty)){if(id==='settings')out.settings=settings;else if(days[id])out.days[id]=days[id]}
+  return 'BPNOTE1:'+btoa(JSON.stringify(await encrypt(out,getKey())));
+}
+$('#sync').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const txt=await payload();
+  if(b.id==='sendBtn'){location.href=`mailto:${encodeURIComponent(getMail())}?subject=${encodeURIComponent('記録')}&body=${encodeURIComponent(txt)}`;st('メールを送信してください')}
+  if(b.id==='copyBtn'){$('#sendBox').style.display='block';$('#sendTxt').value=txt;try{await navigator.clipboard.writeText(txt);st('コピーしました')}catch(err){$('#sendTxt').select()}}
+});
+function renderKey(){$('#keySt').textContent=(getMail()?'送り先：'+getMail()+'。':'送り先が未設定です。')+(getKey()?'合言葉は保存済みです。':'合言葉が未設定です。');if(!$('#mailIn').value)$('#mailIn').value=getMail();renderSync()}
+function renderAll(){renderKey();if(!formFocused())renderRecord();drawGraphs();renderList()}
+$('#keySave').addEventListener('click',()=>{const v=$('#keyIn').value.trim(),m=$('#mailIn').value.trim();try{if(v)localStorage.setItem('bpnote_key',v);if(m)localStorage.setItem('bpnote_mail',m)}catch(e){}$('#keyIn').value='';st('保存しました');loadMeals()});
+$('#mealsReload').addEventListener('click',()=>{st('更新中…');loadMeals().then(()=>st('更新しました'))});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadMeals()});
+
+/* ---------- グラフ ---------- */
+function range(n){const out=[];const end=ymd(new Date());for(let i=n-1;i>=0;i--)out.push(addDays(end,-i));return out}
+function chart(svg,dates,series,fix){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const P={l:38,r:10,t:10,b:24};
+  const all=series.flatMap(s=>dates.map(s.get).filter(v=>typeof v==='number'));
+  if(!all.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".5" font-size="14">この期間の記録はまだありません</text>`;return}
+  let lo=Math.min(...all),hi=Math.max(...all),step;
+  if(fix){lo=fix[0];hi=fix[1];step=fix[2]}else{const pad=Math.max((hi-lo)*.12,2);lo-=pad;hi+=pad;
+  step=[1,2,5,10,20,25,50].find(s=>(hi-lo)/s<=5)||100;lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step}
+  const n=dates.length,x=i=>P.l+(n<2?0:i*(W-P.l-P.r)/(n-1)),y=v=>P.t+(hi-v)/(hi-lo)*(H-P.t-P.b);
+  let g='';
+  for(let v=lo;v<=hi+1e-9;v+=step)g+=`<line x1="${P.l}" x2="${W-P.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${P.l-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${+v.toFixed(1)}</text>`;
+  const lab=i=>{const[,m,d]=dates[i].split('-').map(Number);return `<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--mute)">${m}/${d}</text>`};
+  g+=lab(0)+(W>420?lab(Math.floor((n-1)/2)):'')+lab(n-1);
+  for(const s of series){
+    let path='',pts='';let pen=false;
+    dates.forEach((dt,i)=>{const v=s.get(dt);if(typeof v==='number'){path+=(pen?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1);pen=true;pts+=`<circle cx="${x(i)}" cy="${y(v)}" r="${n>45?2:3}" fill="${s.c}"/>`}});
+    g+=`<path d="${path}" fill="none" stroke="${s.c}" stroke-width="2" ${s.dash?'stroke-dasharray="5 4"':''}/>${pts}`;
+  }
+  svg.innerHTML=g;
+}
+function drawGraphs(){
+  if(tab!=='graph')return;const ds=range(gRange);const D=s=>days[dk(s)]||{};
+  chart($('#cBp'),ds,[
+    {get:s=>D(s).bp?.am?.sys,c:'var(--red)'},{get:s=>D(s).bp?.pm?.sys,c:'var(--red)',dash:1},
+    {get:s=>D(s).bp?.am?.dia,c:'var(--blue)'},{get:s=>D(s).bp?.pm?.dia,c:'var(--blue)',dash:1}]);
+  chart($('#cWt'),ds,[{get:s=>D(s).weight,c:'var(--wt)'}]);
+  chart($('#cPr'),ds,[{get:s=>D(s).press?.lv,c:'var(--red)'}],[1,5,1]);
+}
+const ro=new ResizeObserver(()=>drawGraphs());ro.observe($('#cBp'));ro.observe($('#cWt'));ro.observe($('#cPr'));
+$('#range').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;gRange=+b.dataset.d;[...$('#range').children].forEach(x=>x.classList.toggle('on',x===b));drawGraphs()});
+
+/* ---------- 一覧・CSV ---------- */
+const bpTxt=b=>b&&(b.sys||b.dia)?`${b.sys??'-'}/${b.dia??'-'}${b.pulse?' ('+b.pulse+')':''}`:'';
+const medTxt=d=>Object.keys(d.meds||{}).sort().join('、');
+const mealOf=(d,k)=>[estOf(d.date,k),d.meals?.[k]].filter(Boolean).join('、');
+const mealTxt=d=>MEALS.map(([k,n])=>{const t=mealOf(d,k);return t?n.slice(0,1)+'：'+t:''}).filter(Boolean).join(' / ');
+const exTxt=d=>[[d.ex?.type,d.ex?.min!=null?d.ex.min+'分':'',d.ex?.km!=null?d.ex.km+'km':'',d.ex?.note].filter(Boolean).join(' '),wtTxt(d)].filter(Boolean).join(' / ');
+function sorted(){const m={};for(const d of Object.values(days))if(d&&d.date)m[d.date]=d;for(const dt of Object.keys(EST))m[dt]??={date:dt};return Object.values(m).sort((a,b)=>b.date.localeCompare(a.date))}
+function renderList(){
+  if(tab!=='list')return;
+  const rows=sorted().slice(0,60);
+  $('#list').innerHTML=rows.length?`<div class="card"><h2>記録一覧 <small class="note">直近${rows.length}日分</small></h2><table class="stack"><thead><tr><th>日付</th><th>朝 血圧</th><th>夜 血圧</th><th>体重</th><th>服薬</th><th>睡眠・入浴</th><th>運動</th><th>食事</th><th>プレッシャー</th><th>メモ</th><th>日記</th></tr></thead><tbody>${rows.map(d=>`<tr><td data-l="日付"><b>${esc(jp(d.date))}</b></td><td data-l="朝 血圧" class="num">${esc(bpTxt(d.bp?.am))}</td><td data-l="夜 血圧" class="num">${esc(bpTxt(d.bp?.pm))}</td><td data-l="体重" class="num">${d.weight!=null?esc(d.weight)+' kg':''}</td><td data-l="服薬">${esc(medTxt(d))}</td><td data-l="睡眠・入浴">${esc(sleepTxt(d))}</td><td data-l="運動">${esc(exTxt(d))}</td><td data-l="食事">${esc(mealTxt(d))}</td><td data-l="プレッシャー">${esc([d.press?.lv,d.press?.note].filter(x=>x!=null&&x!=='').join(' '))}</td><td data-l="メモ">${esc(d.memo)}</td><td data-l="日記">${esc(d.diary)}</td></tr>`).join('')}</tbody></table><p class="note">血圧は 上/下（脈拍）</p></div>`
+    :'<div class="card empty">まだ記録がありません。「記録」タブから入力してください。</div>';
+}
+function csv(){
+  let rows=sorted().reverse();
+  if(cRange){const from=addDays(ymd(new Date()),-(cRange-1));rows=rows.filter(d=>d.date>=from)}
+  const q=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const head=['日付','朝_上','朝_下','朝_脈拍','夜_上','夜_下','夜_脈拍','体重kg','起床','就寝','睡眠時間_前夜から','服薬','運動','運動_分','運動_km','運動_メモ','ウエイト','風呂','朝食','昼食','夕食','間食','体調メモ','プレッシャー','プレッシャー_メモ','日記'];
+  const lines=rows.map(d=>[d.date,d.bp?.am?.sys,d.bp?.am?.dia,d.bp?.am?.pulse,d.bp?.pm?.sys,d.bp?.pm?.dia,d.bp?.pm?.pulse,d.weight,d.sleep?.wake,d.sleep?.bed,hm(sleepMin(d.date)),medTxt(d),d.ex?.type,d.ex?.min,d.ex?.km,d.ex?.note,wtTxt(d),d.bath?'○':'',mealOf(d,'b'),mealOf(d,'l'),mealOf(d,'d'),mealOf(d,'s'),d.memo,d.press?.lv,d.press?.note,d.diary].map(q).join(','));
+  return {text:'﻿'+[head.join(','),...lines].join('\r\n'),n:rows.length};
+}
+$('#csvR').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cRange=+b.dataset.d;[...$('#csvR').children].forEach(x=>x.classList.toggle('on',x===b))});
+$('#csvDl').addEventListener('click',()=>{
+  const {text,n}=csv();const msg=$('#csvMsg');
+  if(!n){msg.textContent='この期間の記録がありません。';return}
+  saveFile(`血圧手帳_${ymd(new Date())}.csv`,new Blob([text],{type:'text/csv'}));msg.textContent=`${n}日分のCSVを作りました。`;
+});
+function saveFile(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+$('#bkSave').addEventListener('click',()=>{saveFile(`血圧手帳_バックアップ_${ymd(new Date())}.json`,new Blob([JSON.stringify({app:'bpnote',v:1,days,settings})],{type:'application/json'}));$('#bkMsg').textContent='バックアップを作りました。「ファイル」アプリやメールで保管してください。'});
+$('#bkLoad').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const o=JSON.parse(await f.text());if(o.app!=='bpnote')throw 0;
+    for(const[k,v]of Object.entries(o.days||{}))if(!days[k]||(v.u||0)>(days[k].u||0)){days[k]=v;dirty[k]=1}
+    if(o.settings&&!(settings.meds||[]).length)settings=o.settings;
+    localSave();renderSettings();renderAll();$('#bkMsg').textContent='復元しました（今ある記録はそのまま残しています）。'}
+  catch(err){$('#bkMsg').textContent='このファイルは読み込めませんでした。'}
+  e.target.value='';
+});
+$('#csvCp').addEventListener('click',async()=>{const {text,n}=csv();try{await navigator.clipboard.writeText(text.slice(1));$('#csvMsg').textContent=`${n}日分をコピーしました。メモ帳やメールに貼り付けできます。`}catch(e){$('#csvMsg').textContent='コピーできませんでした。'}});
+
+/* ---------- 設定（薬） ---------- */
+function renderSettings(){
+  const m=settings.meds||[];
+  $('#meds').innerHTML=m.length?m.map((x,i)=>`<div class="medrow"><b>${esc(x.name)}</b>${TIMES.map(t=>`<label class="chk"><input type="checkbox" data-i="${i}" data-t="${t}" ${x.times.includes(t)?'checked':''}>${t}</label>`).join('')}<button class="btn sm" data-del="${i}">削除</button></div>`).join('')
+    :'<p class="note">まだ登録されていません。</p>';
+}
+$('#addMed').addEventListener('submit',e=>{
+  e.preventDefault();const name=$('#mName').value.trim();if(!name)return;
+  const times=[...$('#addMed').querySelectorAll('input[type=checkbox]:checked')].map(c=>c.value);
+  if(!times.length){st('飲むタイミングを1つ以上選んでください');return}
+  settings.meds=[...(settings.meds||[]),{name,times}];$('#mName').value='';
+  renderSettings();renderRecord();queueSave('settings');
+});
+$('#meds').addEventListener('change',e=>{
+  const c=e.target;if(c.dataset.i==null)return;const m=settings.meds[+c.dataset.i];
+  m.times=TIMES.filter(t=>t===c.dataset.t?c.checked:m.times.includes(t));renderRecord();queueSave('settings');
+});
+$('#meds').addEventListener('click',e=>{
+  const b=e.target.closest('[data-del]');if(!b)return;
+  settings.meds.splice(+b.dataset.del,1);renderSettings();renderRecord();queueSave('settings');
+});
+
+/* ---------- タブ ---------- */
+$('#nav').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;
+  [...$('#nav').children].forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',s.id==='t-'+tab));
+  window.scrollTo(0,0);drawGraphs();renderList();
+});
+
+/* ---------- 起動 ---------- */
+localLoad();
+try{EST=JSON.parse(localStorage.getItem('bpnote_est')||'{}')}catch(e){}
+{const h=new URLSearchParams(location.hash.slice(1));try{if(h.get('k'))localStorage.setItem('bpnote_key',h.get('k'));if(h.get('m'))localStorage.setItem('bpnote_mail',h.get('m'))}catch(e){}}
+st('');
+renderRecord();renderSettings();renderKey();
+loadMeals();setInterval(()=>{if(!document.hidden)loadMeals()},10*60*1000);
+}
+</script>
+</body>
+</html>
