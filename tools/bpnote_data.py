@@ -28,6 +28,22 @@ def enc(data, pw):
     ct = AESGCM(_key(pw, salt, ITER)).encrypt(iv, json.dumps(data, ensure_ascii=False).encode(), None)
     return {"v": 1, "salt": b64e(salt), "iter": ITER, "iv": b64e(iv), "ct": b64e(ct)}
 
+def extract_payload(body):
+    """本文から BPNOTE1: のあとの暗号データを取り出す。後ろに署名（「iPhoneから送信」等）が続いても読めるよう、
+    JSONとして読める最長の部分を採用する。"""
+    m = re.search(r"BPNOTE1:([A-Za-z0-9+/=\s]+)", body)
+    if not m:
+        print("error: no BPNOTE1 payload"); sys.exit(1)
+    s = re.sub(r"\s", "", m.group(1))
+    for n in range(len(s) - len(s) % 4, 0, -4):
+        try:
+            o = json.loads(base64.b64decode(s[:n], validate=True))
+            if isinstance(o, dict) and "ct" in o:
+                return o
+        except Exception:
+            pass
+    print("error: no BPNOTE1 payload"); sys.exit(1)
+
 def load(path, pw):
     if not os.path.exists(path):
         return {"days": {}, "settings": None, "meals": {}, "done": []}
@@ -58,10 +74,7 @@ if __name__ == "__main__":
         day[meal] = day[meal] + "、" + text if day.get(meal) else text
     elif cmd == "merge":
         body = open(sys.argv[4], encoding="utf-8").read()
-        m = re.search(r"BPNOTE1:([A-Za-z0-9+/=\s]+)", body)
-        if not m:
-            print("error: no BPNOTE1 payload"); sys.exit(1)
-        p = dec(json.loads(base64.b64decode(re.sub(r"\s", "", m.group(1)))), pw)
+        p = dec(extract_payload(body), pw)
         for k, v in p.get("days", {}).items():
             if not re.fullmatch(r"d\d{4}-\d\d-\d\d", k) or not isinstance(v, dict):
                 continue
