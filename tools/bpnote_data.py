@@ -2,7 +2,7 @@
 """生存手帳の共有ファイル data.json を操作する（暗号形式はページと同じ: PBKDF2-SHA256 20万回 + AES-256-GCM）
 
   python3 bpnote_data.py show  <data.json> <合言葉>
-  python3 bpnote_data.py meal  <data.json> <合言葉> <YYYY-MM-DD> <b|l|d|s> <料理名> <GmailメッセージID>
+  python3 bpnote_data.py meal  <data.json> <合言葉> <YYYY-MM-DD> <b|sa|l|sp|d|s> <料理名> <GmailメッセージID>
   python3 bpnote_data.py merge <data.json> <合言葉> <本文ファイル> <GmailメッセージID>
       本文ファイル: 件名「記録」メールの本文（BPNOTE1:... を含む）。日ごとに新しい方(u)を採用。
   python3 bpnote_data.py done  <data.json> <合言葉> <GmailメッセージID>
@@ -69,7 +69,7 @@ if __name__ == "__main__":
         print("skip: already processed"); sys.exit()
     if cmd == "meal":
         date, meal, text = sys.argv[4:7]
-        assert re.fullmatch(r"\d{4}-\d\d-\d\d", date) and meal in ("b", "l", "d", "s")
+        assert re.fullmatch(r"\d{4}-\d\d-\d\d", date) and meal in ("b", "sa", "l", "sp", "d", "s")
         day = d["meals"].setdefault(date, {})
         day[meal] = day[meal] + "、" + text if day.get(meal) else text
     elif cmd == "merge":

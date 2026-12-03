@@ -54,7 +54,9 @@ input.n{text-align:right;font-variant-numeric:tabular-nums;font-size:20px;font-w
 .wtg span{white-space:nowrap}.wtg .plus{text-align:center}.n3{width:100%;text-align:right;padding:8px 6px}
 .wtg .x{border:0;background:none;color:var(--mute);font-size:20px;width:32px;min-height:36px;padding:0;cursor:pointer}
 .wtft{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.meal{margin-bottom:10px}.est{margin:0 0 6px;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px dashed var(--line);font-size:15px}.meal .row{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.meal{margin-bottom:10px}.mw{font-size:12px;font-weight:400;color:var(--mute)}
+.guide summary{font-weight:700;cursor:pointer;min-height:28px}.guide ol{margin:8px 0 0;padding-left:1.4em;line-height:1.8}
+.est{margin:0 0 6px;padding:8px 10px;border-radius:10px;background:var(--bg);border:1px dashed var(--line);font-size:15px}.meal .row{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
 .meal .row span{font-weight:700}
 .meds label{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 0;border-bottom:1px solid var(--line)}
 .meds label:last-child{border-bottom:0}
@@ -114,7 +116,7 @@ td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn pri" id="keySave">保存</button><button class="btn" id="mealsReload">今すぐ更新</button></div></div>
   <div class="card"><h2>バックアップ</h2><p class="note" style="font-size:14px;color:var(--ink)">送信前の記録はこの端末の中にだけあります。念のため、ときどきバックアップを保存できます。</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="bkSave">バックアップを保存</button><label class="btn" style="display:inline-flex;align-items:center">バックアップから復元<input type="file" id="bkLoad" accept=".json,application/json" hidden></label></div><p class="note" id="bkMsg"></p></div>
-  <div class="card"><h2>使い方</h2><p class="note" style="font-size:14px;color:var(--ink)">入力した内容はまずこの端末に保存されます。「記録を送る」でメールを送信すると、1時間以内にiPhoneとPCの両方に反映されます（中身は暗号化されています）。Safariの共有ボタン →「ホーム画面に追加」で、アイコンから開いてください。食事は、送り先のアドレス（下の「同期の設定」）あてに件名「食事」、本文「朝・昼・夕・間食」のどれか1語で写真を送ると、1時間以内に推定した料理名がここに表示されます（目安です）。</p></div>
+  <div class="card"><h2>使い方</h2><p class="note" style="font-size:14px;color:var(--ink)">入力した内容はまずこの端末に保存されます。「記録を送る」でメールを送信すると、1時間以内にiPhoneとPCの両方に反映されます（中身は暗号化されています）。Safariの共有ボタン →「ホーム画面に追加」で、アイコンから開いてください。食事は、送り先のアドレス（下の「同期の設定」）あてに件名「食事」、本文「朝・昼・夕・朝間食・昼間食・夕間食」のどれか1語で写真を送ると、1時間以内に推定した料理名がここに表示されます（目安です）。</p></div>
 </section>
 </main>
 <nav id="nav"><button class="on" data-t="rec">記録</button><button data-t="graph">グラフ</button><button data-t="list">一覧・CSV</button><button data-t="set">設定</button></nav>
@@ -129,7 +131,8 @@ const WD='日月火水木金土';
 const jp=s=>{const[y,m,d]=s.split('-').map(Number);return `${m}月${d}日(${WD[new Date(y,m-1,d).getDay()]})`};
 const dk=s=>'d'+s;
 const TIMES=['朝','昼','夕','寝る前'];
-const MEALS=[['b','朝食'],['l','昼食'],['d','夕食'],['s','間食']];
+const MEALS=[['b','朝食'],['sa','間食（午前）'],['l','昼食'],['sp','間食（午後）'],['d','夕食'],['s','間食（夜）']];
+const MAILWORD={b:'朝',sa:'朝間食',l:'昼',sp:'昼間食',d:'夕',s:'夕間食'};
 
 const days={};let settings={meds:[]};
 let cur=ymd(new Date()),tab='rec',gRange=14,cRange=30;
@@ -164,7 +167,7 @@ function renderRecord(){
   const medCard=t=>{const list=meds.filter(m=>m.times.includes(t));if(!list.length)return '';
     return `<div class="card"><h2>服薬（${t}）</h2><div class="meds">${list.map(m=>{const k=m.name+'｜'+t;return `<label><input type="checkbox" data-med="${esc(k)}" ${d.meds?.[k]?'checked':''}><span>${esc(m.name)}</span></label>`}).join('')}</div></div>`};
   const noMeds=meds.length?'':`<div class="card"><h2>服薬</h2><p class="note">「設定」タブで薬を登録すると、飲む時間ごとにここへチェック欄が出ます。</p></div>`;
-  const meal=(k,n)=>{const est=estOf(cur,k);return `<div class="card"><h2>${n}</h2>${est?`<p class="est">写真から推定：${esc(est)}</p>`:''}<textarea data-k="meals.${k}" id="meal-${k}" placeholder="${est?'補足や訂正があれば':'食べたもの'}">${esc(d.meals?.[k])}</textarea>${k==='b'?`<p class="note">${mealNote()}</p>`:''}</div>`};
+  const meal=(k,n)=>{const est=estOf(cur,k);return `<div class="card"><h2>${n}<small class="mw">写真メール本文：${MAILWORD[k]}</small></h2>${est?`<p class="est">写真から推定：${esc(est)}</p>`:''}<textarea data-k="meals.${k}" id="meal-${k}" placeholder="${est?'補足や訂正があれば':'食べたもの'}">${esc(d.meals?.[k])}</textarea>${k==='b'?`<p class="note">${mealNote()}</p>`:''}</div>`};
   const row=(q,lbl)=>`<div class="bpr"><div class="lb2">${lbl}</div><div class="bp3">${numIn('bp.'+q+'.sys','上','up',d)}${numIn('bp.'+q+'.dia','下','lo',d)}${numIn('bp.'+q+'.pulse','脈拍','',d)}</div></div>`;
   const bp=(p,n)=>`<div class="card"><h2>血圧（${n}）</h2>${row(p,'1回目')}${row(p+'2','2回目')}<p class="note" id="avg-${p}">${esc(avgNote(d,p))}</p></div>`;
   $('#t-rec').innerHTML=`
@@ -172,8 +175,10 @@ function renderRecord(){
   ${cur!==ymd(new Date())?'<p style="text-align:center;margin:-6px 0 10px"><button class="btn sm" id="today">今日に戻る</button></p>':''}
   <div class="card"><h2>起床時刻</h2><div class="tm"><input id="sl-w" data-k="sleep.wake" type="time" value="${esc(d.sleep?.wake)}" aria-label="起床時刻"></div><p class="note" id="slDur">${esc(sleepNote(cur))}</p></div>
   ${bp('am','朝')}
-  ${noMeds}${medCard('朝')}
-  ${meal('b','朝食')}${meal('l','昼食')}${medCard('昼')}${meal('d','夕食')}${medCard('夕')}${meal('s','間食')}
+  ${mailGuide()}
+  ${meal('b','朝食')}${noMeds}${medCard('朝')}${meal('sa','間食（午前）')}
+  ${meal('l','昼食')}${medCard('昼')}${meal('sp','間食（午後）')}
+  ${meal('d','夕食')}${medCard('夕')}${meal('s','間食（夜）')}
   <div class="card"><h2>運動</h2><h3 class="sub">有酸素・その他</h3><div class="g2"><div><label class="f" for="ex-t">種類</label><input id="ex-t" data-k="ex.type" placeholder="例：ウォーキング" value="${esc(d.ex?.type)}"></div>${numIn(exUnit(d)==='km'?'ex.km':'ex.min',exUnit(d)==='km'?'距離 km':'時間 分','',d)}</div>
     <div class="seg" role="group" aria-label="時間か距離か" style="margin:8px 0 0"><button class="btn sm ${exUnit(d)==='min'?'on':''}" data-exu="min">時間で記録</button><button class="btn sm ${exUnit(d)==='km'?'on':''}" data-exu="km">距離で記録</button></div>
     <label class="f" for="ex-n" style="margin-top:8px">メモ</label><input id="ex-n" data-k="ex.note" placeholder="例：約6000歩" value="${esc(d.ex?.note)}">
@@ -243,6 +248,9 @@ $('#t-rec').addEventListener('click',e=>{
 let EST={},estAt=null,estErr='';
 const estOf=(date,k)=>EST[date]?.[k]||'';
 const getKey=()=>{try{return localStorage.getItem('bpnote_key')||''}catch(e){return ''}};
+function mailGuide(){return `<details class="card guide"><summary>食事の写真の送り方（メモ）</summary>
+  <ol><li>宛先：<b>${esc(getMail()||'soichtanakov@gmail.com')}</b></li><li>件名：<b>食事</b></li><li>本文：次のどれか1語<br><b>朝・昼・夕・朝間食・昼間食・夕間食</b></li><li>写真を付けて送信</li></ol>
+  <p class="note">送り元は s.tanaka.drph3902@gmail.com。1時間以内に各欄へ「写真から推定」が表示されます。</p></details>`}
 function mealNote(){if(!getKey())return '写真からの推定を表示するには、QRコード（お気に入りのリンク）から開いてください。';if(estErr&&estErr.startsWith('合言葉'))return estErr;if(estErr)return estErr;return estAt?`推定は ${estAt.getHours()}:${String(estAt.getMinutes()).padStart(2,'0')} に確認しました。`:'推定を確認中…'}
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function decrypt(o,pass){
@@ -336,7 +344,7 @@ const bpOne=b=>b&&(b.sys!=null||b.dia!=null)?`${b.sys??'-'}/${b.dia??'-'}${b.pul
 const bpTxt=(d,p)=>{const t=[bpOne(d.bp?.[p]),bpOne(d.bp?.[p+'2'])].filter(Boolean);if(!t.length)return '';if(t.length<2)return t[0];const a=bpAvg(d,p);return t.join('・')+` 平均${a.sys??'-'}/${a.dia??'-'}`};
 const medTxt=d=>Object.keys(d.meds||{}).sort().join('、');
 const mealOf=(d,k)=>[estOf(d.date,k),d.meals?.[k]].filter(Boolean).join('、');
-const mealTxt=d=>MEALS.map(([k,n])=>{const t=mealOf(d,k);return t?n.slice(0,1)+'：'+t:''}).filter(Boolean).join(' / ');
+const mealTxt=d=>MEALS.map(([k,n])=>{const t=mealOf(d,k);return t?n+'：'+t:''}).filter(Boolean).join(' / ');
 const exTxt=d=>[[d.ex?.type,d.ex?.min!=null?d.ex.min+'分':'',d.ex?.km!=null?d.ex.km+'km':'',d.ex?.note].filter(Boolean).join(' '),wtTxt(d)].filter(Boolean).join(' / ');
 function sorted(){const m={};for(const d of Object.values(days))if(d&&d.date)m[d.date]=d;for(const dt of Object.keys(EST))m[dt]??={date:dt};return Object.values(m).sort((a,b)=>b.date.localeCompare(a.date))}
 function renderList(){
@@ -350,8 +358,8 @@ function csv(){
   let rows=sorted().reverse();
   if(cRange){const from=addDays(ymd(new Date()),-(cRange-1));rows=rows.filter(d=>d.date>=from)}
   const q=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  const head=['日付','朝1_上','朝1_下','朝1_脈拍','朝2_上','朝2_下','朝2_脈拍','朝平均_上','朝平均_下','朝平均_脈拍','夜1_上','夜1_下','夜1_脈拍','夜2_上','夜2_下','夜2_脈拍','夜平均_上','夜平均_下','夜平均_脈拍','体重kg','起床','就寝','睡眠時間_前夜から','服薬','運動','運動_分','運動_km','運動_メモ','ウエイト','風呂','朝食','昼食','夕食','間食','体調メモ','プレッシャー','プレッシャー_メモ','日記'];
-  const lines=rows.map(d=>[d.date,...bpCsv(d,'am'),...bpCsv(d,'pm'),d.weight,d.sleep?.wake,d.sleep?.bed,hm(sleepMin(d.date)),medTxt(d),d.ex?.type,d.ex?.min,d.ex?.km,d.ex?.note,wtTxt(d),d.bath?'○':'',mealOf(d,'b'),mealOf(d,'l'),mealOf(d,'d'),mealOf(d,'s'),d.memo,d.press?.lv,d.press?.note,d.diary].map(q).join(','));
+  const head=['日付','朝1_上','朝1_下','朝1_脈拍','朝2_上','朝2_下','朝2_脈拍','朝平均_上','朝平均_下','朝平均_脈拍','夜1_上','夜1_下','夜1_脈拍','夜2_上','夜2_下','夜2_脈拍','夜平均_上','夜平均_下','夜平均_脈拍','体重kg','起床','就寝','睡眠時間_前夜から','服薬','運動','運動_分','運動_km','運動_メモ','ウエイト','風呂','朝食','間食_午前','昼食','間食_午後','夕食','間食_夜','体調メモ','プレッシャー','プレッシャー_メモ','日記'];
+  const lines=rows.map(d=>[d.date,...bpCsv(d,'am'),...bpCsv(d,'pm'),d.weight,d.sleep?.wake,d.sleep?.bed,hm(sleepMin(d.date)),medTxt(d),d.ex?.type,d.ex?.min,d.ex?.km,d.ex?.note,wtTxt(d),d.bath?'○':'',mealOf(d,'b'),mealOf(d,'sa'),mealOf(d,'l'),mealOf(d,'sp'),mealOf(d,'d'),mealOf(d,'s'),d.memo,d.press?.lv,d.press?.note,d.diary].map(q).join(','));
   return {text:'﻿'+[head.join(','),...lines].join('\r\n'),n:rows.length};
 }
 $('#csvR').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cRange=+b.dataset.d;[...$('#csvR').children].forEach(x=>x.classList.toggle('on',x===b))});
