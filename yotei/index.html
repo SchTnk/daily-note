@@ -54,7 +54,7 @@ li.follow .tx::before{content:"└ 完了確認 ";font-weight:600}
 li.sub .tx{padding-left:1em;font-size:14.5px}
 li.s-中止 .tx{text-decoration:line-through;color:var(--mute);font-weight:400}
 .badge{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:2px;white-space:nowrap}
-.b-確認中{border:1px solid var(--slate);color:var(--slate)}.b-完了{background:var(--ok);color:var(--bg)}.b-中止{background:var(--mute);color:var(--bg)}.b-未実施{border:1px solid var(--red);color:var(--red)}
+.b-反映待ち{background:var(--slate);color:var(--bg)}li.s-反映待ち .tx{color:var(--slate)}.b-確認中{border:1px solid var(--slate);color:var(--slate)}.b-完了{background:var(--ok);color:var(--bg)}.b-中止{background:var(--mute);color:var(--bg)}.b-未実施{border:1px solid var(--red);color:var(--red)}
 .empty{padding:40px 0;color:var(--mute);text-align:center}
 .fab{position:fixed;right:max(4vw,16px);bottom:calc(18px + env(safe-area-inset-bottom));z-index:6;min-height:54px;padding:0 22px;border-radius:27px;border:0;background:var(--red);color:#fff;font-weight:700;font-size:16px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}
 dialog{border:0;border-radius:16px;padding:0;width:min(520px,94vw);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
@@ -140,19 +140,30 @@ const KEY=ls.get('yt_key','');
 function setHH(){document.documentElement.style.setProperty('--hh',document.getElementById('hd').offsetHeight+'px')}
 const roh=new ResizeObserver(setHH);roh.observe(document.getElementById('hd'));
 
-function pendingHtml(){
-  const p=ls.get('yt_sent',[]).filter(x=>x.at>UPDATED);
-  if(!p.length)return '';
-  return `<div class="pend"><b>反映待ち</b>（この端末でメールを作った予定。取り込まれると下の一覧に入ります）<ul>${p.map(x=>`<li style="display:block;padding:2px 0">${esc(x.line)}</li>`).join('')}</ul></div>`;
+function pendingByDate(){
+  const out={};
+  for(const x of ls.get('yt_sent',[])){
+    if(!(x.at>UPDATED))continue;
+    const m=/^(\d{4})\/(\d{1,2})\/(\d{1,2})\((.)\)\s+(\S+)\s+(.*)$/.exec(x.line||'');
+    if(!m)continue;
+    const d=`${m[1]}-${pad(m[2])}-${pad(m[3])}`;
+    (out[d]=out[d]||{w:m[4],items:[]}).items.push({t:m[5]==='時刻未定'?'（時刻未定）':m[5],c:m[6],k:'event',s:'反映待ち'});
+  }
+  return out;
 }
 
 function render(){
   const q=document.getElementById('q').value.trim().toLowerCase();
-  let html=pendingHtml(),mon='';
-  for(const d of DAYS){
+  const P=pendingByDate();
+  const all=DAYS.map(d=>P[d.d]?{...d,items:[...P[d.d].items,...d.items]}:d);
+  for(const k in P)if(!DAYS.some(d=>d.d===k))all.push({d:k,w:P[k].w,e:null,items:P[k].items});
+  all.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+  let html='',mon='';
+  for(const d of all){
     const end=d.e||d.d;
     if(F.future&&end<TODAY)continue;
     const items=d.items.filter(i=>{
+      if(i.s==='反映待ち')return !q||(i.c+' '+i.t).toLowerCase().includes(q);
       if(F.deadline&&i.k!=='deadline')return false;
       if(F.hideDone&&(i.s==='中止'||i.s==='完了'))return false;
       if(F.hideFollow&&i.k==='follow')return false;
