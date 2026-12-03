@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<title>Soichの予定</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, practical pocket diary for a busy researcher
+   IDEA: a printed desk diary — date tabs down the margin, hanging times
+   PICTURE: the schedule itself, opening on today, with a send-a-plan sheet
+   COLOUR/TYPE: white paper, ink, red for deadlines, slate for work slots; Noto Sans JP + Inter figures
+   LAYOUT: sticky top bar (today / search / filters), day list, floating "予定を送る" button */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10191e);--paper:light-dark(#f3f6f8,#17232a);--ink:light-dark(#121212,#eef2f4);--mute:light-dark(#5d6870,#93a2ab);--rule:light-dark(#dfe5e9,#2a3a43);--red:light-dark(#d4110a,#ff5a4f);--slate:light-dark(#2e6f8e,#6fb4d4);--ok:light-dark(#3d7a4a,#7cc48a);--today:light-dark(#fff1ef,#2a1a1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter","Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule);padding:10px max(4vw,14px) 8px}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:22px;line-height:1.1;margin:0;font-weight:700;flex:1}
+h1 small{display:block;font-size:13px;font-weight:400;color:var(--mute);margin-top:2px}
+.btn{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--rule);background:var(--paper);cursor:pointer;font-weight:600;font-size:15px}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible,.chip:focus-visible{outline:2px solid var(--slate);outline-offset:2px}
+.tools{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+#q{flex:1 1 180px;min-height:44px;border:1px solid var(--rule);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--rule);background:var(--bg);font-size:13px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{max-width:860px;margin:0 auto;padding:0 max(4vw,14px) 120px}
+.mon{position:sticky;top:var(--hh,150px);z-index:3;background:var(--bg);font-size:13px;font-weight:600;color:var(--mute);padding:14px 0 6px;border-bottom:2px solid var(--ink)}
+.day{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--rule)}
+.day.past{opacity:.62}
+.day.is-today{background:var(--today);margin-inline:calc(-1*max(4vw,14px));padding-inline:max(4vw,14px);border-left:4px solid var(--red)}
+.dt{text-align:center;line-height:1.1}
+.dt b{display:block;font:600 26px/1 "Inter",sans-serif}
+.dt span{font-size:13px;color:var(--mute)}
+.dt .sat{color:var(--slate)}.dt .sun{color:var(--red)}
+.dt em{display:block;font-style:normal;font-size:11px;color:var(--red);font-weight:700;margin-top:4px}
+.dt i{display:block;font-style:normal;font-size:11px;color:var(--mute);margin-top:3px}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:8px;padding:5px 0;align-items:baseline}
+.tm{font:600 14px/1.3 "Inter","Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums;color:var(--mute);overflow-wrap:anywhere}
+.tx{font-size:15.5px;overflow-wrap:anywhere}
+li.deadline .tx{color:var(--red);font-weight:700}
+li.work .tm{color:var(--slate)}
+li.work .tx::before{content:"作業枠 ";font-size:11px;font-weight:700;color:var(--slate);border:1px solid var(--slate);border-radius:4px;padding:0 4px;margin-right:4px;vertical-align:2px}
+li.follow{grid-template-columns:7.2em minmax(0,1fr);font-size:14px}
+li.follow .tx{color:var(--mute);font-size:14px}
+li.follow .tx::before{content:"└ 完了確認 ";font-weight:600}
+li.sub .tx{padding-left:1em;font-size:14.5px}
+li.s-中止 .tx{text-decoration:line-through;color:var(--mute);font-weight:400}
+.badge{display:inline-block;font-size:11px;font-weight:700;border-radius:4px;padding:0 5px;margin-left:6px;vertical-align:2px;white-space:nowrap}
+.b-確認中{border:1px solid var(--slate);color:var(--slate)}.b-完了{background:var(--ok);color:var(--bg)}.b-中止{background:var(--mute);color:var(--bg)}.b-未実施{border:1px solid var(--red);color:var(--red)}
+.empty{padding:40px 0;color:var(--mute);text-align:center}
+.fab{position:fixed;right:max(4vw,16px);bottom:calc(18px + env(safe-area-inset-bottom));z-index:6;min-height:54px;padding:0 22px;border-radius:27px;border:0;background:var(--red);color:#fff;font-weight:700;font-size:16px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer}
+dialog{border:0;border-radius:16px;padding:0;width:min(520px,94vw);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+form{padding:20px;display:grid;gap:14px}
+form h2{margin:0;font-size:20px}
+label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}
+form input,form textarea{min-height:44px;border:1px solid var(--rule);border-radius:10px;padding:8px 12px;background:var(--bg);font-size:16px;width:100%}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.chk{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--ink)}
+.chk input{width:22px;height:22px;min-height:0}
+.pv{background:var(--paper);border-radius:10px;padding:10px 12px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.send{background:var(--red);color:#fff;border-color:var(--red)}
+.send:disabled{opacity:.5}
+.msg{font-size:14px;min-height:1.4em}
+.msg.err{color:var(--red)}.msg.ok{color:var(--ok)}
+.fall a{color:var(--slate);word-break:break-all}
+#sent{margin-top:4px;font-size:13px;color:var(--mute)}
+#sent li{display:block;padding:2px 0}
+@media(max-width:600px){.day{grid-template-columns:48px minmax(0,1fr);gap:8px}.dt b{font-size:22px}li{grid-template-columns:5.6em minmax(0,1fr)}.tm{font-size:12.5px}}
+@media(prefers-reduced-motion:no-preference){.day.is-today{animation:pulse 1.2s ease-out 1}@keyframes pulse{from{box-shadow:inset 0 0 0 999px rgba(212,17,10,.12)}to{box-shadow:none}}}
+.banner{background:light-dark(#fff1ef,#2a1a1a);border-radius:10px;padding:10px 12px;font-size:14px;margin:12px 0}.pend{border:1px dashed var(--slate);border-radius:10px;padding:8px 12px;margin:12px 0;font-size:14px}.pend b{color:var(--slate)}
+</style>
+</head>
+<body>
+<header id="hd">
+  <div class="top">
+    <h1>Soichの予定<small id="upd">読み込み中…</small></h1>
+    <button class="btn" id="goToday" type="button">今日へ</button>
+  </div>
+  <div class="tools">
+    <input id="q" type="search" placeholder="予定を検索（例：SPring-8、締切）" aria-label="予定を検索">
+  </div>
+  <div class="chips" role="group" aria-label="表示の絞り込み">
+    <button class="chip" type="button" data-f="deadline" aria-pressed="false">締切だけ</button>
+    <button class="chip" type="button" data-f="hideDone" aria-pressed="false">中止・完了を隠す</button>
+    <button class="chip" type="button" data-f="hideFollow" aria-pressed="false">完了確認を隠す</button>
+    <button class="chip" type="button" data-f="future" aria-pressed="false">今日以降だけ</button>
+  </div>
+</header>
+<main id="list"><p class="empty">予定を読み込んでいます…</p></main>
+<button class="fab" id="openForm" type="button">＋ 予定を送る</button>
+
+<dialog id="dlg" aria-labelledby="fh">
+  <form id="f" novalidate>
+    <h2 id="fh">予定を送る</h2>
+    <p style="margin:0;font-size:14px;color:var(--mute)">「メールを作る」を押すと、iPhoneの「メール」アプリで件名「予定」のメールが開きます。送信をタップすると、1時間以内に calendar.txt とこのページに入ります（PCが動いているとき）。</p>
+    <label>日付<input type="date" id="fd" required></label>
+    <label class="chk"><input type="checkbox" id="fall">終日</label>
+    <div class="row" id="times">
+      <label>開始<input type="time" id="fs"></label>
+      <label>終了（任意）<input type="time" id="fe"></label>
+    </div>
+    <label>内容<input type="text" id="fc" placeholder="例：部内会議＠S248" required></label>
+    <label>メモ（任意）<textarea id="fm" rows="2" placeholder="場所・締切の強度など"></textarea></label>
+    <div><div style="font-size:13px;font-weight:600;color:var(--mute);margin-bottom:4px">送る内容</div><div class="pv" id="pv">日付と内容を入れてください</div></div>
+    <div class="msg" id="msg" role="status"></div>
+    <div class="acts">
+      <button class="btn" type="button" id="cancel">閉じる</button>
+      <button class="btn send" type="submit" id="sendBtn">メールを作る</button>
+    </div>
+    <p style="margin:0;font-size:13px;color:var(--mute)">送り先：soichtanakov@gmail.com（s.tanaka.drph3902@gmail.com から送ったものだけ取り込みます）。ページを使わず、件名「予定」・本文「12/10(木) 10:00-11:00 部内会議」のように手で書いて送っても取り込めます。</p>
+  </form>
+</dialog>
+
+<script>
+{
+const TO='soichtanakov@gmail.com';
+const W='日月火水木金土';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const now=new Date();
+const TODAY=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+const list=document.getElementById('list');
+const F={deadline:false,hideDone:false,hideFollow:false,future:false};
+let DAYS=[],UPDATED=0,firstLoad=true;
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+Object.assign(F,ls.get('yt_f',{}));
+{const h=new URLSearchParams(location.hash.slice(1));if(h.get('k')){ls.set('yt_key',h.get('k'));history.replaceState(null,'',location.pathname)}}
+const KEY=ls.get('yt_key','');
+
+function setHH(){document.documentElement.style.setProperty('--hh',document.getElementById('hd').offsetHeight+'px')}
+const roh=new ResizeObserver(setHH);roh.observe(document.getElementById('hd'));
+
+function pendingHtml(){
+  const p=ls.get('yt_sent',[]).filter(x=>x.at>UPDATED);
+  if(!p.length)return '';
+  return `<div class="pend"><b>反映待ち</b>（この端末でメールを作った予定。取り込まれると下の一覧に入ります）<ul>${p.map(x=>`<li style="display:block;padding:2px 0">${esc(x.line)}</li>`).join('')}</ul></div>`;
+}
+
+function render(){
+  const q=document.getElementById('q').value.trim().toLowerCase();
+  let html=pendingHtml(),mon='';
+  for(const d of DAYS){
+    const end=d.e||d.d;
+    if(F.future&&end<TODAY)continue;
+    const items=d.items.filter(i=>{
+      if(F.deadline&&i.k!=='deadline')return false;
+      if(F.hideDone&&(i.s==='中止'||i.s==='完了'))return false;
+      if(F.hideFollow&&i.k==='follow')return false;
+      if(q&&!(i.c+' '+i.t).toLowerCase().includes(q))return false;
+      return true});
+    const isT=d.d<=TODAY&&TODAY<=end;
+    if(!items.length&&!isT)continue;
+    const [y,m,dd]=d.d.split('-');
+    const mk=`${y}年${+m}月`;
+    if(mk!==mon){mon=mk;html+=`<div class="mon">${mk}</div>`}
+    const wc=d.w==='土'?'sat':d.w==='日'?'sun':'';
+    let range='';
+    if(d.e){const [ey,em,ed]=d.e.split('-').map(Number);range=`<i>〜${em}/${ed}(${W[new Date(ey,em-1,ed).getDay()]})</i>`}
+    html+=`<section class="day${isT?' is-today':''}${end<TODAY?' past':''}" id="d-${esc(d.d)}"><div class="dt"><b>${+dd}</b><span class="${wc}">${esc(d.w)}</span>${range}${isT?'<em>今日</em>':''}</div><ul>`;
+    if(!items.length)html+=`<li><span class="tm"></span><span class="tx" style="color:var(--mute)">予定なし</span></li>`;
+    for(const i of items){
+      const b=i.s?`<span class="badge b-${esc(i.s)}">${esc(i.s)}</span>`:'';
+      html+=`<li class="${esc(i.k)}${i.s?' s-'+esc(i.s):''}"><span class="tm">${esc(i.t)}</span><span class="tx">${esc(i.c)}${b}</span></li>`;
+    }
+    html+='</ul></section>';
+  }
+  list.innerHTML=html||'<p class="empty">該当する予定はありません</p>';
+}
+
+function goToday(smooth){
+  const secs=[...list.querySelectorAll('.day')];
+  const t=secs.find(s=>s.id.slice(2)>=TODAY)||secs[secs.length-1];
+  if(t){const y=t.getBoundingClientRect().top+scrollY-(document.getElementById('hd').offsetHeight+34);scrollTo({top:y,behavior:smooth?'smooth':'auto'})}
+}
+
+for(const c of document.querySelectorAll('.chip')){
+  c.setAttribute('aria-pressed',String(!!F[c.dataset.f]));
+  c.addEventListener('click',()=>{F[c.dataset.f]=!F[c.dataset.f];c.setAttribute('aria-pressed',String(F[c.dataset.f]));ls.set('yt_f',F);render();goToday(false)});
+}
+document.getElementById('q').addEventListener('input',render);
+document.getElementById('goToday').addEventListener('click',()=>goToday(true));
+
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function decrypt(o,pass){
+  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(o.salt),iterations:o.iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(o.iv)},key,b64(o.ct))));
+}
+const upd=t=>{document.getElementById('upd').textContent=t};
+async function load(){
+  if(!KEY){list.innerHTML='<div class="banner">合言葉が設定されていません。QRコード（またはお気に入りのリンク）から開き直してください。</div>';upd('合言葉が未設定');return}
+  try{
+    const r=await fetch('data.json?t='+Date.now(),{cache:'no-store'});
+    const o=await r.json();
+    let j;try{j=await decrypt(o,KEY)}catch(e){list.innerHTML='<div class="banner">合言葉が合わないため予定を読めません。QRコードから開き直してください。</div>';upd('合言葉が違います');return}
+    if(j.updated===UPDATED&&!firstLoad)return;
+    DAYS=j.days||[];UPDATED=j.updated||0;
+    const u=new Date(UPDATED);
+    upd(`${u.getMonth()+1}/${u.getDate()} ${u.getHours()}:${pad(u.getMinutes())} 更新`);
+    render();setHH();
+    if(firstLoad){firstLoad=false;requestAnimationFrame(()=>goToday(false))}
+  }catch(e){if(firstLoad)list.innerHTML='<p class="empty">予定を読み込めませんでした。通信を確認して再読み込みしてください。</p>';upd('読み込めませんでした')}
+}
+load();setInterval(load,10*60*1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+
+/* ---- 予定を送る（メールアプリ） ---- */
+const dlg=document.getElementById('dlg'),fd=document.getElementById('fd'),fall=document.getElementById('fall'),fs=document.getElementById('fs'),fe=document.getElementById('fe'),fc=document.getElementById('fc'),fm=document.getElementById('fm'),pv=document.getElementById('pv'),msg=document.getElementById('msg');
+function compose(){
+  if(!fd.value||!fc.value.trim())return null;
+  const [y,m,d]=fd.value.split('-').map(Number);
+  const w=W[new Date(y,m-1,d).getDay()];
+  const t=fall.checked?'終日':fs.value?(fs.value+(fe.value?'-'+fe.value:'〜')):'時刻未定';
+  const line=`${y}/${m}/${d}(${w}) ${t} ${fc.value.trim().replace(/\s+/g,' ')}`;
+  const body=line+(fm.value.trim()?`\nメモ: ${fm.value.trim()}`:'');
+  return{line,body};
+}
+function refresh(){const c=compose();pv.textContent=c?c.body:'日付と内容を入れてください';document.getElementById('times').style.display=fall.checked?'none':''}
+for(const el of [fd,fall,fs,fe,fc,fm])el.addEventListener('input',refresh);
+document.getElementById('openForm').addEventListener('click',()=>{
+  if(!fd.value)fd.value=TODAY;msg.textContent='';msg.className='msg';refresh();
+  if(dlg.showModal)dlg.showModal();else dlg.setAttribute('open','');
+});
+document.getElementById('cancel').addEventListener('click',()=>dlg.close());
+document.getElementById('f').addEventListener('submit',e=>{
+  e.preventDefault();
+  const c=compose();
+  if(!c){msg.textContent='日付と内容を入れてください';msg.className='msg err';return}
+  const a=ls.get('yt_sent',[]);a.push({line:c.line,at:Date.now()});ls.set('yt_sent',a.slice(-30));
+  msg.textContent='メールアプリで送信をタップしてください';msg.className='msg ok';
+  location.href=`mailto:${TO}?subject=${encodeURIComponent('予定')}&body=${encodeURIComponent(c.body)}`;
+  fc.value='';fm.value='';fs.value='';fe.value='';fall.checked=false;refresh();render();
+});
+}
+</script>
+</body>
+</html>
